@@ -22,8 +22,20 @@ def generate_crossover_signals(
         min_periods=long_window,
     ).mean()
     is_above = short_average > long_average
-    crossed_up = is_above & ~is_above.shift(1, fill_value=False)
-    crossed_down = ~is_above & is_above.shift(1, fill_value=False)
+    valid_average = short_average.notna() & long_average.notna()
+    previous_valid_average = valid_average.shift(1, fill_value=False)
+    crossed_up = (
+        valid_average
+        & previous_valid_average
+        & is_above
+        & ~is_above.shift(1, fill_value=False)
+    )
+    crossed_down = (
+        valid_average
+        & previous_valid_average
+        & ~is_above
+        & is_above.shift(1, fill_value=False)
+    )
 
     signals = pd.Series(0, index=data.index, dtype="int64")
     signals = signals.mask(crossed_up, 1)
